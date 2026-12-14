@@ -5,11 +5,15 @@
   "description": "My Electron application description",
   "main": ".vite/build/main.js",
   "private": true,
+  "engines": {
+    "node": ">=22.14.0 <26"
+  },
   "scripts": {
     "start": "electron-forge start",
-    "package": "electron-forge package",
-    "make": "electron-forge make",
-    "publish": "electron-forge publish",
+    "package": "dotenv -e .env.trustedsigning -- electron-forge package",
+    "make": "dotenv -e .env.trustedsigning -- electron-forge make",
+    "publish": "dotenv -e .env.trustedsigning -- electron-forge publish",
+    "signing:setup-tools": "powershell -NoProfile -ExecutionPolicy Bypass -File signing/setup-tools.ps1",
     "lint": "eslint --ext .ts,.tsx ."
   },
   "keywords": [],
@@ -33,6 +37,7 @@
     "@types/electron-squirrel-startup": "^1.0.2",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
+    "dotenv-cli": "^8.0.0",
     "electron": "^42.4.1",
     "eslint": "^8.57.1",
     "eslint-plugin-import": "^2.32.0",
@@ -44,5 +49,11 @@
     "@tarikjabiri/dxf": "^2.8.9",
     "electron-squirrel-startup": "^1.0.1",
     "qrcode-generator": "^2.0.4"
-  }
+  },
+  "allowScripts": {
+    "electron@42.4.1": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.21.5": true
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

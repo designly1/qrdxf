@@ -4,14 +4,25 @@ import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
+import { isArtifactSigningConfigured, windowsSign } from './windowsSign';
+
+const artifactSigning = isArtifactSigningConfigured();
 
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    ...(artifactSigning ? { windowsSign } : {}),
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel(
+      artifactSigning
+        ? {
+            // MakerSquirrel types omit windowsSign; electron-winstaller supports it
+            windowsSign,
+          }
+        : {},
+    ),
     new MakerZIP({}, ['darwin']),
     new MakerRpm({}),
     new MakerDeb({}),
