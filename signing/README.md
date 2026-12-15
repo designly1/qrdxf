@@ -12,7 +12,7 @@ Shared Designly signing (all apps); qrdxf uses profile `qrdxfpub`.
 | Endpoint | **`https://eus.codesigning.azure.net/`** |
 | qrdxf certificate profile | `qrdxfpub` (create after identity **Completed**) |
 
-App registration: **qrdxf-artifact-signing** (secret in `.env.trustedsigning`).
+App registration: **qrdxf-artifact-signing** (credentials in Infisical; see `.env.trustedsigning.example`).
 
 ## Create `qrdxfpub` (after identity validation is Completed)
 
@@ -36,8 +36,9 @@ az artifact-signing certificate-profile create -g DesignlyDevOps --account-name 
 ## Signed builds
 
 ```powershell
-npm install   # if dotenv-cli not installed yet
+infisical login
+npm install
 npm run make
 ```
 
-See `.env.trustedsigning.example` for paths. Debug: `DEBUG=electron-windows-sign`.
+Secret names and path variables: `.env.trustedsigning.example`. Debug: `DEBUG=electron-windows-sign`.

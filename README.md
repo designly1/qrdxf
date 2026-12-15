@@ -27,14 +27,10 @@ npm install
 npm start
 ```
 
-Build an unsigned/packaged app locally:
-
 ```bash
 npm run package
 npm run make
 ```
-
-Signed Windows builds use Azure Artifact Signing — see [`signing/README.md`](signing/README.md). Maintainers need `.env.trustedsigning` (copy from `.env.trustedsigning.example`; never commit secrets).
 
 ## License
 

@@ -4,54 +4,115 @@
     <meta charset="UTF-8" />
     <title>qrdxf QR to DXF - By Jay Simons</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon32.png" type="image/png" sizes="32x32" />
   </head>
   <body>
-    <main>
-      <h1>qrdxf</h1>
-      <p>Create QR codes from text/URLs and export native DXF geometry.</p>
+    <div class="cad">
+      <div class="qat">
+        <svg class="mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <rect width="16" height="16" fill="#000000" />
+          <path fill="#ffffff" d="M1 1h6v6H1zm1 1v4h4V2zm1 1h2v2H3zm7-2h6v6H9zm1 1v4h4V2zm1 1h2v2h-2zM1 9h6v6H1zm1 1v4h4v-4zm1 1h2v2H3zm8 0h2v2h-2zm3 0h2v2h-2zm-3 3h2v2h-2zm3 0h2v2h-2z" />
+        </svg>
+        <h1>QRDXF</h1>
+        <span class="qat-note">QR to DXF</span>
+      </div>
 
       <form id="export-form">
-        <label for="qr-text">Text or URL</label>
-        <textarea id="qr-text" rows="5" placeholder="Enter text or URL to encode"></textarea>
-
-        <div class="field-grid">
-          <label>
-            Printed size (inches)
-            <input id="printed-size" type="number" min="0.1" step="0.1" value="6" required />
-          </label>
-
-          <label>
-            Quiet zone (modules)
-            <input id="quiet-zone" type="number" min="0" step="1" value="4" required />
-          </label>
+        <div class="ribbon-tabs">
+          <span class="ribbon-tab">Home</span>
         </div>
+        <div class="ribbon-body">
+          <section class="panel panel-text">
+            <div class="panel-body">
+              <label for="qr-text">Text or URL</label>
+              <textarea id="qr-text" rows="3" spellcheck="false" placeholder="Text or URL to encode"></textarea>
+            </div>
+            <div class="panel-cap">Text</div>
+          </section>
 
-        <div class="field-grid">
-          <label>
-            Layer name
-            <input id="layer-name" type="text" value="QR-CODE" required />
-          </label>
+          <section class="panel panel-geom">
+            <div class="panel-body">
+              <label for="printed-size">Printed size (in)</label>
+              <input id="printed-size" type="number" min="0.1" step="0.1" value="6" required />
+              <label for="quiet-zone">Quiet zone (modules)</label>
+              <input id="quiet-zone" type="number" min="0" step="1" value="4" required />
+            </div>
+            <div class="panel-cap">Geometry</div>
+          </section>
 
-          <label>
-            Error correction
-            <select id="error-level">
-              <option value="L">L - Low</option>
-              <option value="M" selected>M - Medium</option>
-              <option value="Q">Q - Quartile</option>
-              <option value="H">H - High</option>
-            </select>
-          </label>
+          <section class="panel panel-layer">
+            <div class="panel-body">
+              <label for="layer-name">Layer</label>
+              <input id="layer-name" type="text" value="QR-CODE" required spellcheck="false" />
+              <label for="error-level">Error correction</label>
+              <select id="error-level">
+                <option value="L">L — Low</option>
+                <option value="M" selected>M — Medium</option>
+                <option value="Q">Q — Quartile</option>
+                <option value="H">H — High</option>
+              </select>
+              <label class="check-row" for="annotative">
+                <input id="annotative" type="checkbox" />
+                Annotative
+              </label>
+            </div>
+            <div class="panel-cap">Layer</div>
+          </section>
+
+          <section class="panel panel-output">
+            <div class="panel-body output-body">
+              <div class="output-fields">
+                <label for="output-filename">Filename</label>
+                <input id="output-filename" type="text" value="qrcode.dxf" required spellcheck="false" />
+              </div>
+              <button type="submit" class="export" title="Export DXF">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                  <rect x="4" y="3" width="12" height="16" fill="none" stroke="#ffffff" stroke-width="1.25" />
+                  <path d="M8 8h6M8 11h6M8 14h4" stroke="#ffffff" stroke-width="1.25" />
+                  <path d="M15 14h5m0 0-2-2m2 2-2 2" fill="none" stroke="#ffffff" stroke-width="1.25" />
+                </svg>
+                <span>Export<br />DXF</span>
+              </button>
+            </div>
+            <div class="panel-cap">Output</div>
+          </section>
         </div>
-
-        <label for="output-filename">Output filename</label>
-        <input id="output-filename" type="text" value="qrcode.dxf" required />
-
-        <button type="submit">Export DXF</button>
       </form>
 
-      <p id="status" class="status"></p>
-      <p class="footer">Copyright Jay Simons 2026 · jsimons232@yahoo.com</p>
-    </main>
+      <div class="viewport" id="viewport">
+        <canvas id="model"></canvas>
+        <div class="vp-label">Model &nbsp;&nbsp; Top &nbsp;&nbsp; 2D Wireframe</div>
+        <div id="crosshair" class="crosshair" hidden>
+          <div data-part="hl"></div>
+          <div data-part="hr"></div>
+          <div data-part="vt"></div>
+          <div data-part="vb"></div>
+          <div data-part="box"></div>
+        </div>
+      </div>
+
+      <div class="cmdline">
+        <div id="cmd-history">Ready.</div>
+        <div class="cmd-row">
+          <span class="cmd-word">Command:</span>
+          <span id="status" class="status"></span>
+          <i class="block-cursor" aria-hidden="true"></i>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="coords" class="coords">0.0000, 0.0000, 0.0000</span>
+        <button type="button" id="grid-toggle" class="stat on" aria-pressed="true">GRID</button>
+        <span class="swatch" title="ACI 7"></span>
+        <span id="readout-layer">QR-CODE</span>
+        <span id="readout-modules"></span>
+        <span id="readout-size">6.00 in</span>
+        <span class="stat-label">Inches</span>
+        <span class="stat-label">MODEL</span>
+        <span class="copyright">Copyright Jay Simons 2026 · jsimons232@yahoo.com</span>
+      </footer>
+    </div>
 
     <script type="module" src="/src/renderer.ts"></script>
   </body>

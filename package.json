@@ -1,7 +1,7 @@
 {
   "name": "qrdxf",
   "productName": "qrdxf",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "My Electron application description",
   "main": ".vite/build/main.js",
   "private": true,
@@ -10,21 +10,15 @@
   },
   "scripts": {
     "start": "electron-forge start",
-    "package": "dotenv -e .env.trustedsigning -- electron-forge package",
-    "make": "dotenv -e .env.trustedsigning -- electron-forge make",
-    "publish": "dotenv -e .env.trustedsigning -- electron-forge publish",
+    "package": "infisical run -- electron-forge package",
+    "make": "infisical run -- electron-forge make",
+    "publish": "infisical run -- electron-forge publish",
     "signing:setup-tools": "powershell -NoProfile -ExecutionPolicy Bypass -File signing/setup-tools.ps1",
     "lint": "eslint --ext .ts,.tsx ."
   },
   "keywords": [],
   "author": "Jay Simons <jsimons232@yahoo.com>",
   "license": "MIT",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "electron",
-      "electron-winstaller"
-    ]
-  },
   "devDependencies": {
     "@electron-forge/cli": "^7.11.2",
     "@electron-forge/maker-deb": "^7.11.2",
@@ -37,7 +31,7 @@
     "@types/electron-squirrel-startup": "^1.0.2",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
-    "dotenv-cli": "^8.0.0",
+    "@infisical/cli": "^0.45.22",
     "electron": "^42.4.1",
     "eslint": "^8.57.1",
     "eslint-plugin-import": "^2.32.0",
@@ -55,5 +49,5 @@
     "electron-winstaller@5.4.0": true,
     "esbuild@0.21.5": true
   },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "npm@10.9.2"
 }

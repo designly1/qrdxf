@@ -2,7 +2,7 @@ import type { WindowsSignOptions } from '@electron/packager';
 
 /**
  * Azure Artifact Signing via signtool /dlib (see signing/README.md).
- * Requires .env.trustedsigning when running `yarn make`.
+ * Env vars are injected via Infisical when running `npm run make` (see signing/README.md).
  */
 export const windowsSign: WindowsSignOptions = {
   ...(process.env.SIGNTOOL_PATH ? { signToolPath: process.env.SIGNTOOL_PATH } : {}),

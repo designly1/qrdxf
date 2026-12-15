@@ -7,6 +7,7 @@ export interface QrExportOptions {
   errorCorrectionLevel: ErrorCorrectionLevel;
   quietZoneModules: number;
   outputFilename: string;
+  annotative: boolean;
 }
 
 export interface QrSavedSettings {
@@ -15,6 +16,7 @@ export interface QrSavedSettings {
   errorCorrectionLevel: ErrorCorrectionLevel;
   quietZoneModules: number;
   outputFilename: string;
+  annotative: boolean;
 }
 
 export interface QrExportResult {

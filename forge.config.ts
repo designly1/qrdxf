@@ -4,28 +4,42 @@ import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
+import path from 'node:path';
 import { isArtifactSigningConfigured, windowsSign } from './windowsSign';
 
 const artifactSigning = isArtifactSigningConfigured();
 
+const iconBase = path.join(__dirname, 'assets', 'icon');
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    icon: iconBase,
+    extraResource: [
+      path.join(__dirname, 'assets', 'icon.ico'),
+      path.join(__dirname, 'assets', 'icon.icns'),
+      path.join(__dirname, 'assets', 'icon.png'),
+    ],
     ...(artifactSigning ? { windowsSign } : {}),
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel(
-      artifactSigning
+    new MakerSquirrel({
+      setupIcon: path.join(__dirname, 'assets', 'icon.ico'),
+      ...(artifactSigning
         ? {
             // MakerSquirrel types omit windowsSign; electron-winstaller supports it
             windowsSign,
           }
-        : {},
-    ),
+        : {}),
+    }),
     new MakerZIP({}, ['darwin']),
     new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerDeb({
+      options: {
+        icon: path.join(__dirname, 'assets', 'icon.png'),
+      },
+    }),
   ],
   plugins: [
     new VitePlugin({

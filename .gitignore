@@ -62,7 +62,7 @@ typings/
 .env.test
 .env.trustedsigning
 
-# Artifact Signing (NuGet extract; run yarn signing:setup-tools)
+# Artifact Signing (NuGet extract; run npm run signing:setup-tools)
 signing/tools/packages/
 signing/tools/nuget.exe
 

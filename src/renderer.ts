@@ -27,6 +27,7 @@
  */
 
 import './index.css';
+import QRCode from 'qrcode-generator';
 
 type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 
@@ -36,6 +37,7 @@ type QrSavedSettings = {
   errorCorrectionLevel: ErrorCorrectionLevel;
   quietZoneModules: number;
   outputFilename: string;
+  annotative: boolean;
 };
 
 type QrExportOptions = {
@@ -45,6 +47,7 @@ type QrExportOptions = {
   errorCorrectionLevel: ErrorCorrectionLevel;
   quietZoneModules: number;
   outputFilename: string;
+  annotative: boolean;
 };
 
 type QrExportResult = {
@@ -68,20 +71,260 @@ const DEFAULT_SETTINGS: QrSavedSettings = {
   errorCorrectionLevel: 'M',
   quietZoneModules: 4,
   outputFilename: 'qrcode.dxf',
+  annotative: false,
 };
 
 const statusEl = document.getElementById('status');
 const formEl = document.getElementById('export-form') as HTMLFormElement | null;
+const historyEl = document.getElementById('cmd-history');
+const coordsEl = document.getElementById('coords');
+const layerReadout = document.getElementById('readout-layer');
+const modulesReadout = document.getElementById('readout-modules');
+const sizeReadout = document.getElementById('readout-size');
+const canvas = document.getElementById('model') as HTMLCanvasElement | null;
+const viewport = document.getElementById('viewport');
+const crosshair = document.getElementById('crosshair');
+
+const commandHistory: string[] = ['Ready.'];
+let gridOn = true;
+let modelView = { originX: 0, originY: 0, scale: 1 };
+let lastPreviewError = '';
+
+function pushHistory(message: string) {
+  if (!message) return;
+  commandHistory.push(message);
+  if (commandHistory.length > 3) {
+    commandHistory.splice(0, commandHistory.length - 3);
+  }
+  if (historyEl) historyEl.textContent = commandHistory.join('\n');
+}
 
 function setStatus(message: string, isError = false) {
   if (!statusEl) return;
   statusEl.textContent = message;
-  statusEl.style.color = isError ? 'var(--danger)' : 'var(--success)';
+  statusEl.classList.toggle('err', isError);
+  pushHistory(message);
 }
 
 function parseNumber(value: string, fallback: number) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function fieldValue(id: string) {
+  const element = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+  return element ? element.value : '';
+}
+
+function currentOptions() {
+  return {
+    text: fieldValue('qr-text').trim(),
+    printedSizeInches: parseNumber(fieldValue('printed-size'), DEFAULT_SETTINGS.printedSizeInches),
+    layerName: fieldValue('layer-name').trim() || DEFAULT_SETTINGS.layerName,
+    errorCorrectionLevel: (fieldValue('error-level') || DEFAULT_SETTINGS.errorCorrectionLevel) as ErrorCorrectionLevel,
+    quietZoneModules: parseNumber(fieldValue('quiet-zone'), DEFAULT_SETTINGS.quietZoneModules),
+    annotative: (document.getElementById('annotative') as HTMLInputElement | null)?.checked ?? DEFAULT_SETTINGS.annotative,
+  };
+}
+
+function createPreviewMatrix(text: string, level: ErrorCorrectionLevel, quietZone: number) {
+  const qr = QRCode(0, level);
+  qr.addData(text);
+  qr.make();
+  const size = qr.getModuleCount();
+  const count = size + quietZone * 2;
+  const matrix: boolean[][] = Array.from({ length: count }, () => Array(count).fill(false));
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
+      matrix[row + quietZone][col + quietZone] = qr.isDark(row, col);
+    }
+  }
+  return matrix;
+}
+
+function gridStepFor(scale: number, extent: number) {
+  let step = 0.1;
+  const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500];
+  for (const candidate of steps) {
+    if (candidate * scale >= 14) {
+      step = candidate;
+      break;
+    }
+    step = candidate;
+  }
+  while (extent / step > 80) step *= 2;
+  return step;
+}
+
+function renderPreview() {
+  if (!canvas || !viewport) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const cssW = viewport.clientWidth;
+  const cssH = viewport.clientHeight;
+  if (cssW < 2 || cssH < 2) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(cssW * dpr);
+  canvas.height = Math.floor(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const options = currentOptions();
+  const printedSize = options.printedSizeInches > 0 ? options.printedSizeInches : DEFAULT_SETTINGS.printedSizeInches;
+  const quietZone = options.quietZoneModules >= 0 ? Math.floor(options.quietZoneModules) : 0;
+
+  const margin = 48;
+  const scale = Math.min(Math.max(20, cssW - margin * 2), Math.max(20, cssH - margin * 2)) / printedSize;
+  const drawW = printedSize * scale;
+  modelView = {
+    originX: (cssW - drawW) / 2,
+    originY: (cssH + drawW) / 2,
+    scale,
+  };
+
+  if (gridOn) {
+    const step = gridStepFor(scale, printedSize + 2);
+    const min = -step;
+    const max = printedSize + step;
+    ctx.fillStyle = '#3a3a3a';
+    for (let x = Math.ceil(min / step) * step; x <= max + step * 0.01; x += step) {
+      for (let y = Math.ceil(min / step) * step; y <= max + step * 0.01; y += step) {
+        const px = modelView.originX + x * scale;
+        const py = modelView.originY - y * scale;
+        if (px < -2 || py < -2 || px > cssW + 2 || py > cssH + 2) continue;
+        ctx.fillRect(px, py, 1.5, 1.5);
+      }
+    }
+  }
+
+  let matrix: boolean[][] | null = null;
+  if (options.text) {
+    try {
+      matrix = createPreviewMatrix(options.text, options.errorCorrectionLevel, quietZone);
+      lastPreviewError = '';
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message !== lastPreviewError) {
+        lastPreviewError = message;
+        setStatus(message, true);
+      }
+    }
+  }
+
+  if (matrix) {
+    const count = matrix.length;
+    const moduleSize = printedSize / count;
+    ctx.fillStyle = '#ffffff';
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (!matrix[row][col]) continue;
+        const x0 = modelView.originX + col * moduleSize * scale;
+        const x1 = modelView.originX + (col + 1) * moduleSize * scale;
+        const yTop = modelView.originY - (count - row) * moduleSize * scale;
+        const yBot = modelView.originY - (count - row - 1) * moduleSize * scale;
+        ctx.fillRect(x0, yTop, x1 - x0 + 0.35, yBot - yTop + 0.35);
+      }
+    }
+  }
+
+  ctx.strokeStyle = '#808080';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(modelView.originX + 0.5, modelView.originY - drawW + 0.5, drawW, drawW);
+
+  ctx.fillStyle = '#00ffff';
+  ctx.font = '12px Consolas, "Courier New", monospace';
+  ctx.fillText(`${printedSize.toFixed(4)}"`, modelView.originX, Math.min(cssH - 8, modelView.originY + 16));
+
+  const ux = 28;
+  const uy = cssH - 26;
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = '#ff0000';
+  ctx.beginPath();
+  ctx.moveTo(ux, uy);
+  ctx.lineTo(ux + 34, uy);
+  ctx.stroke();
+  ctx.fillStyle = '#ff0000';
+  ctx.font = '11px "Segoe UI", Tahoma, sans-serif';
+  ctx.fillText('X', ux + 38, uy + 4);
+  ctx.strokeStyle = '#00ff00';
+  ctx.beginPath();
+  ctx.moveTo(ux, uy);
+  ctx.lineTo(ux, uy - 34);
+  ctx.stroke();
+  ctx.fillStyle = '#00ff00';
+  ctx.fillText('Y', ux - 3, uy - 40);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(ux - 2, uy - 2, 4, 4);
+
+  if (layerReadout) layerReadout.textContent = options.layerName;
+  if (sizeReadout) sizeReadout.textContent = `${printedSize.toFixed(2)} in`;
+  if (modulesReadout) {
+    modulesReadout.textContent = matrix ? `${matrix.length} x ${matrix.length}` : '';
+  }
+}
+
+function placeCrosshair(x: number, y: number, width: number, height: number) {
+  if (!crosshair) return;
+  const gap = 8;
+  const parts: Record<string, HTMLElement | null> = {
+    hl: crosshair.querySelector('[data-part="hl"]'),
+    hr: crosshair.querySelector('[data-part="hr"]'),
+    vt: crosshair.querySelector('[data-part="vt"]'),
+    vb: crosshair.querySelector('[data-part="vb"]'),
+    box: crosshair.querySelector('[data-part="box"]'),
+  };
+  const hl = parts.hl;
+  const hr = parts.hr;
+  const vt = parts.vt;
+  const vb = parts.vb;
+  const box = parts.box;
+  if (!hl || !hr || !vt || !vb || !box) return;
+  hl.style.top = `${y}px`;
+  hl.style.left = '0';
+  hl.style.width = `${Math.max(0, x - gap)}px`;
+  hr.style.top = `${y}px`;
+  hr.style.left = `${x + gap}px`;
+  hr.style.width = `${Math.max(0, width - x - gap)}px`;
+  vt.style.left = `${x}px`;
+  vt.style.top = '0';
+  vt.style.height = `${Math.max(0, y - gap)}px`;
+  vb.style.left = `${x}px`;
+  vb.style.top = `${y + gap}px`;
+  vb.style.height = `${Math.max(0, height - y - gap)}px`;
+  box.style.left = `${x - 5}px`;
+  box.style.top = `${y - 5}px`;
+}
+
+function bindModelPointer() {
+  if (!viewport) return;
+  viewport.addEventListener('mousemove', (event) => {
+    const rect = viewport.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    if (crosshair) crosshair.hidden = false;
+    placeCrosshair(x, y, rect.width, rect.height);
+    if (!coordsEl) return;
+    const inchesX = (x - modelView.originX) / modelView.scale;
+    const inchesY = (modelView.originY - y) / modelView.scale;
+    coordsEl.textContent = `${inchesX.toFixed(4)}, ${inchesY.toFixed(4)}, 0.0000`;
+  });
+  viewport.addEventListener('mouseleave', () => {
+    if (crosshair) crosshair.hidden = true;
+  });
+}
+
+function bindGridToggle() {
+  const button = document.getElementById('grid-toggle');
+  if (!button) return;
+  button.addEventListener('click', () => {
+    gridOn = !gridOn;
+    button.classList.toggle('on', gridOn);
+    button.setAttribute('aria-pressed', gridOn ? 'true' : 'false');
+    renderPreview();
+  });
 }
 
 async function initializeSettings() {
@@ -91,12 +334,14 @@ async function initializeSettings() {
   const errorSelect = document.getElementById('error-level') as HTMLSelectElement | null;
   const quietInput = document.getElementById('quiet-zone') as HTMLInputElement | null;
   const filenameInput = document.getElementById('output-filename') as HTMLInputElement | null;
+  const annotativeInput = document.getElementById('annotative') as HTMLInputElement | null;
 
   if (printedInput) printedInput.value = String(savedSettings.printedSizeInches);
   if (layerInput) layerInput.value = savedSettings.layerName;
   if (errorSelect) errorSelect.value = savedSettings.errorCorrectionLevel;
   if (quietInput) quietInput.value = String(savedSettings.quietZoneModules);
   if (filenameInput) filenameInput.value = savedSettings.outputFilename;
+  if (annotativeInput) annotativeInput.checked = Boolean(savedSettings.annotative);
 }
 
 async function saveCurrentSettings() {
@@ -105,8 +350,9 @@ async function saveCurrentSettings() {
   const errorSelect = document.getElementById('error-level') as HTMLSelectElement | null;
   const quietInput = document.getElementById('quiet-zone') as HTMLInputElement | null;
   const filenameInput = document.getElementById('output-filename') as HTMLInputElement | null;
+  const annotativeInput = document.getElementById('annotative') as HTMLInputElement | null;
 
-  if (!printedInput || !layerInput || !errorSelect || !quietInput || !filenameInput) {
+  if (!printedInput || !layerInput || !errorSelect || !quietInput || !filenameInput || !annotativeInput) {
     return;
   }
 
@@ -116,13 +362,21 @@ async function saveCurrentSettings() {
     errorCorrectionLevel: errorSelect.value as ErrorCorrectionLevel,
     quietZoneModules: parseNumber(quietInput.value, DEFAULT_SETTINGS.quietZoneModules),
     outputFilename: filenameInput.value.trim() || DEFAULT_SETTINGS.outputFilename,
+    annotative: annotativeInput.checked,
   });
 }
 
 if (formEl) {
-  initializeSettings().catch((error) => {
-    console.error('Failed to load settings:', error);
-  });
+  initializeSettings()
+    .catch((error) => {
+      console.error('Failed to load settings:', error);
+    })
+    .finally(() => {
+      renderPreview();
+    });
+
+  bindModelPointer();
+  bindGridToggle();
 
   const inputElements = Array.from(
     document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),
@@ -136,6 +390,19 @@ if (formEl) {
     });
   });
 
+  Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')).forEach((element) => {
+    element.addEventListener('input', () => {
+      renderPreview();
+    });
+  });
+
+  if (viewport && typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => {
+      renderPreview();
+    });
+    observer.observe(viewport);
+  }
+
   formEl.addEventListener('submit', async (event) => {
     event.preventDefault();
 
@@ -145,6 +412,7 @@ if (formEl) {
     const errorCorrectionLevel = (document.getElementById('error-level') as HTMLSelectElement).value as ErrorCorrectionLevel;
     const quietZoneModules = parseNumber((document.getElementById('quiet-zone') as HTMLInputElement).value, 4);
     const outputFilename = (document.getElementById('output-filename') as HTMLInputElement).value.trim() || 'qrcode.dxf';
+    const annotative = (document.getElementById('annotative') as HTMLInputElement).checked;
 
     if (!text) {
       setStatus('Please enter text or a URL before exporting.', true);
@@ -176,6 +444,7 @@ if (formEl) {
         errorCorrectionLevel,
         quietZoneModules,
         outputFilename,
+        annotative,
       });
 
       setStatus(result.message, !result.success);

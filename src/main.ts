@@ -10,11 +10,29 @@ if (started) {
   app.quit();
 }
 
+function resolveAppIcon(): string {
+  const file =
+    process.platform === 'win32'
+      ? 'icon.ico'
+      : process.platform === 'darwin'
+        ? 'icon.icns'
+        : 'icon.png';
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, file);
+  }
+  return path.join(app.getAppPath(), 'assets', file);
+}
+
 const createWindow = () => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1120,
+    height: 760,
+    minWidth: 880,
+    minHeight: 620,
+    backgroundColor: '#000000',
+    autoHideMenuBar: true,
+    icon: resolveAppIcon(),
     title: 'qrdxf QR to DXF - By Jay Simons',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -41,6 +59,7 @@ const DEFAULT_SETTINGS: QrSavedSettings = {
   errorCorrectionLevel: 'M',
   quietZoneModules: 4,
   outputFilename: 'qrcode.dxf',
+  annotative: false,
 };
 
 async function loadSavedSettings(): Promise<QrSavedSettings> {
