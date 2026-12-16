@@ -19,6 +19,23 @@ Desktop app for exporting **QR codes as DXF** (vector geometry for CAD, CNC, and
 
 macOS and Linux packages are not published on Releases yet.
 
+## User guide
+
+Enter text or a URL, set the size and layer, then export a DXF for CAD, CNC, or laser work.
+
+![qrdxf with a QR code in model space](docs/screenshots/editor.png)
+
+1. **Text** — Type the text or URL. The model updates as you type.
+2. **Geometry** — **Printed size** is the finished width and height in inches, including the quiet zone. **Quiet zone** is the blank margin in modules (4 is the usual minimum).
+3. **Layer** — Name of the DXF layer. **Error correction** is L, M, Q, or H; higher levels add modules and survive more damage. **Annotative** writes AutoCAD annotative hatches so the code can follow annotation scale.
+4. **Output** — The filename must end in `.dxf`. **Export DXF** opens a save dialog. Size, layer, error correction, quiet zone, filename, and Annotative are remembered. The text is not.
+
+Model space is in inches. **GRID** toggles the dotted grid. The status bar shows the cursor (X, Y, Z), the layer color, the layer name, the module count, and the printed size. The command line reports results and errors.
+
+![Export refused when the text field is empty](docs/screenshots/export-error.png)
+
+Export is refused when the text is empty, the printed size is not greater than zero, the quiet zone is negative, or the filename does not end in `.dxf`. A successful save prints the file path on the command line.
+
 ## Development
 
 Requirements: **Node.js 22.14+** (see `.nvmrc`), npm.
