@@ -41,4 +41,6 @@ npm install
 npm run make
 ```
 
-Secret names and path variables: `.env.trustedsigning.example`. Debug: `DEBUG=electron-windows-sign`.
+`npm run make` and `npm run publish` then scan the installer with MetaDefender Cloud. The API key is `META_DEF_API_KEY` in Infisical (see `.env.example`). The build stops if the verdict is not clean, and prints a report link.
+
+Secret names and path variables: `.env.example`. Debug: `DEBUG=electron-windows-sign`.

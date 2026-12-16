@@ -5,6 +5,7 @@ import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import path from 'node:path';
+import { scanReleaseArtifacts } from './metadefenderScan';
 import { isArtifactSigningConfigured, windowsSign } from './windowsSign';
 
 const artifactSigning = isArtifactSigningConfigured();
@@ -67,6 +68,11 @@ const config: ForgeConfig = {
       ],
     }),
   ],
+  hooks: {
+    postMake: async (_config, results) => {
+      await scanReleaseArtifacts(results.flatMap((result) => result.artifacts));
+    },
+  },
 };
 
 export default config;
