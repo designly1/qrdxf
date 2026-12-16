@@ -50,6 +50,14 @@ npm run package
 npm run make
 ```
 
+## Support
+
+If you found this app useful, please support its continued maintenance and development.
+
+**[Buy me a coffee (PayPal)](https://www.paypal.com/donate/?hosted_button_id=AVANCJC658FE2)**
+
+The app also shows this link at the bottom of the window.
+
 ## License
 
 MIT — see [package.json](package.json).

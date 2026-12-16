@@ -12,6 +12,7 @@ const artifactSigning = isArtifactSigningConfigured();
 const iconBase = path.join(__dirname, 'assets', 'icon');
 
 const config: ForgeConfig = {
+  outDir: '.pack-out',
   packagerConfig: {
     asar: true,
     icon: iconBase,

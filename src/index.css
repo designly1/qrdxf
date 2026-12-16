@@ -69,7 +69,8 @@ button, input, select, textarea {
 
 .mark {
   display: block;
-  border: 1px solid #8b95a3;
+  flex: none;
+  object-fit: contain;
 }
 
 .ribbon-tabs {
@@ -216,6 +217,10 @@ button.export:active {
   background: var(--model);
   cursor: none;
   overflow: hidden;
+}
+
+.viewport.panning {
+  cursor: grabbing;
 }
 
 #model {
@@ -384,4 +389,54 @@ button.stat:hover {
   .copyright {
     display: none;
   }
+}
+
+.support-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--frame-deep);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.support-caption {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+a.coffee-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border: 1px solid #e5b800;
+  border-radius: 999px;
+  background: #ffdd00;
+  color: #1a1a1a;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+a.coffee-btn img {
+  display: block;
+  flex: none;
+}
+
+a.coffee-btn:hover {
+  background: #ffe94d;
+  border-color: #f0c800;
+}
+
+a.coffee-btn:active {
+  transform: scale(0.98);
 }

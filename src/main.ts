@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -39,6 +39,13 @@ const createWindow = () => {
     },
   });
 
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http:') || url.startsWith('https:')) {
+      void shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
   // and load the index.html of the app.
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
@@ -66,7 +73,11 @@ async function loadSavedSettings(): Promise<QrSavedSettings> {
   try {
     const raw = await fs.readFile(settingsFilePath, 'utf8');
     const parsed = JSON.parse(raw) as Partial<QrSavedSettings>;
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      annotative: parsed.annotative === true,
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }

@@ -88,6 +88,10 @@ const crosshair = document.getElementById('crosshair');
 const commandHistory: string[] = ['Ready.'];
 let gridOn = true;
 let modelView = { originX: 0, originY: 0, scale: 1 };
+let view = { centerX: 0, centerY: 0, scale: 1, fitted: false };
+let lastPointer: { x: number; y: number } | null = null;
+let panning = false;
+let panLast = { x: 0, y: 0 };
 let lastPreviewError = '';
 
 function pushHistory(message: string) {
@@ -123,7 +127,7 @@ function currentOptions() {
     layerName: fieldValue('layer-name').trim() || DEFAULT_SETTINGS.layerName,
     errorCorrectionLevel: (fieldValue('error-level') || DEFAULT_SETTINGS.errorCorrectionLevel) as ErrorCorrectionLevel,
     quietZoneModules: parseNumber(fieldValue('quiet-zone'), DEFAULT_SETTINGS.quietZoneModules),
-    annotative: (document.getElementById('annotative') as HTMLInputElement | null)?.checked ?? DEFAULT_SETTINGS.annotative,
+    annotative: (document.getElementById('annotative') as HTMLInputElement | null)?.checked === true,
   };
 }
 
@@ -176,12 +180,18 @@ function renderPreview() {
   const printedSize = options.printedSizeInches > 0 ? options.printedSizeInches : DEFAULT_SETTINGS.printedSizeInches;
   const quietZone = options.quietZoneModules >= 0 ? Math.floor(options.quietZoneModules) : 0;
 
-  const margin = 48;
-  const scale = Math.min(Math.max(20, cssW - margin * 2), Math.max(20, cssH - margin * 2)) / printedSize;
+  if (!view.fitted) {
+    const margin = 48;
+    view.scale = Math.min(Math.max(20, cssW - margin * 2), Math.max(20, cssH - margin * 2)) / printedSize;
+    view.centerX = printedSize / 2;
+    view.centerY = printedSize / 2;
+    view.fitted = true;
+  }
+  const scale = view.scale;
   const drawW = printedSize * scale;
   modelView = {
-    originX: (cssW - drawW) / 2,
-    originY: (cssH + drawW) / 2,
+    originX: cssW / 2 - view.centerX * scale,
+    originY: cssH / 2 + view.centerY * scale,
     scale,
   };
 
@@ -298,21 +308,97 @@ function placeCrosshair(x: number, y: number, width: number, height: number) {
   box.style.top = `${y - 5}px`;
 }
 
+function pointerInViewport(event: MouseEvent | WheelEvent) {
+  if (!viewport) return null;
+  const rect = viewport.getBoundingClientRect();
+  return {
+    x: event.clientX - rect.left,
+    y: event.clientY - rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+
+function writeCoords(x: number, y: number) {
+  if (!coordsEl || modelView.scale === 0) return;
+  const inchesX = (x - modelView.originX) / modelView.scale;
+  const inchesY = (modelView.originY - y) / modelView.scale;
+  coordsEl.textContent = `${inchesX.toFixed(4)}, ${inchesY.toFixed(4)}, 0.0000`;
+}
+
+function zoomAt(x: number, y: number, width: number, height: number, factor: number) {
+  const worldX = (x - modelView.originX) / modelView.scale;
+  const worldY = (modelView.originY - y) / modelView.scale;
+  const next = Math.min(20000, Math.max(0.2, view.scale * factor));
+  view.scale = next;
+  view.centerX = worldX + (width / 2 - x) / next;
+  view.centerY = worldY + (y - height / 2) / next;
+  renderPreview();
+  writeCoords(x, y);
+}
+
 function bindModelPointer() {
   if (!viewport) return;
   viewport.addEventListener('mousemove', (event) => {
-    const rect = viewport.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const point = pointerInViewport(event);
+    if (!point) return;
+    lastPointer = point;
+    if (panning) {
+      if (crosshair) crosshair.hidden = true;
+      return;
+    }
     if (crosshair) crosshair.hidden = false;
-    placeCrosshair(x, y, rect.width, rect.height);
-    if (!coordsEl) return;
-    const inchesX = (x - modelView.originX) / modelView.scale;
-    const inchesY = (modelView.originY - y) / modelView.scale;
-    coordsEl.textContent = `${inchesX.toFixed(4)}, ${inchesY.toFixed(4)}, 0.0000`;
+    placeCrosshair(point.x, point.y, point.width, point.height);
+    writeCoords(point.x, point.y);
   });
   viewport.addEventListener('mouseleave', () => {
+    lastPointer = null;
+    if (!panning && crosshair) crosshair.hidden = true;
+  });
+  viewport.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const point = pointerInViewport(event);
+    if (!point || !view.fitted) return;
+    const raw = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * point.height : event.deltaY;
+    zoomAt(point.x, point.y, point.width, point.height, Math.exp(-raw * 0.002));
+  }, { passive: false });
+  viewport.addEventListener('mousedown', (event) => {
+    if (event.button !== 1) return;
+    event.preventDefault();
+    panning = true;
+    panLast = { x: event.clientX, y: event.clientY };
+    viewport.classList.add('panning');
     if (crosshair) crosshair.hidden = true;
+  });
+  window.addEventListener('mousemove', (event) => {
+    if (!panning || !view.fitted) return;
+    const dx = event.clientX - panLast.x;
+    const dy = event.clientY - panLast.y;
+    panLast = { x: event.clientX, y: event.clientY };
+    view.centerX -= dx / view.scale;
+    view.centerY += dy / view.scale;
+    renderPreview();
+    const point = pointerInViewport(event);
+    if (point) writeCoords(point.x, point.y);
+  });
+  window.addEventListener('mouseup', (event) => {
+    if (event.button !== 1 || !panning) return;
+    panning = false;
+    viewport.classList.remove('panning');
+    const point = pointerInViewport(event);
+    const inside = point && point.x >= 0 && point.y >= 0 && point.x <= point.width && point.y <= point.height;
+    if (inside && point && crosshair) {
+      lastPointer = point;
+      crosshair.hidden = false;
+      placeCrosshair(point.x, point.y, point.width, point.height);
+      writeCoords(point.x, point.y);
+    } else if (crosshair) {
+      lastPointer = null;
+      crosshair.hidden = true;
+    }
+  });
+  viewport.addEventListener('auxclick', (event) => {
+    if (event.button === 1) event.preventDefault();
   });
 }
 
@@ -341,7 +427,7 @@ async function initializeSettings() {
   if (errorSelect) errorSelect.value = savedSettings.errorCorrectionLevel;
   if (quietInput) quietInput.value = String(savedSettings.quietZoneModules);
   if (filenameInput) filenameInput.value = savedSettings.outputFilename;
-  if (annotativeInput) annotativeInput.checked = Boolean(savedSettings.annotative);
+  if (annotativeInput) annotativeInput.checked = savedSettings.annotative === true;
 }
 
 async function saveCurrentSettings() {
@@ -362,7 +448,7 @@ async function saveCurrentSettings() {
     errorCorrectionLevel: errorSelect.value as ErrorCorrectionLevel,
     quietZoneModules: parseNumber(quietInput.value, DEFAULT_SETTINGS.quietZoneModules),
     outputFilename: filenameInput.value.trim() || DEFAULT_SETTINGS.outputFilename,
-    annotative: annotativeInput.checked,
+    annotative: annotativeInput.checked === true,
   });
 }
 
@@ -412,7 +498,7 @@ if (formEl) {
     const errorCorrectionLevel = (document.getElementById('error-level') as HTMLSelectElement).value as ErrorCorrectionLevel;
     const quietZoneModules = parseNumber((document.getElementById('quiet-zone') as HTMLInputElement).value, 4);
     const outputFilename = (document.getElementById('output-filename') as HTMLInputElement).value.trim() || 'qrcode.dxf';
-    const annotative = (document.getElementById('annotative') as HTMLInputElement).checked;
+    const annotative = (document.getElementById('annotative') as HTMLInputElement).checked === true;
 
     if (!text) {
       setStatus('Please enter text or a URL before exporting.', true);
