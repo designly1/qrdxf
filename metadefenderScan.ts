@@ -41,8 +41,8 @@ type ScanReport = {
   };
 };
 
-function reportUrl(dataId: string): string {
-  return `https://metadefender.opswat.com/results#/file/${dataId}/regular/overview`;
+function reportUrl(sha256: string): string {
+  return `https://metadefender.com/results/hash/${sha256.toLowerCase()}`;
 }
 
 function apiKey(): string {
@@ -140,7 +140,7 @@ async function scanFile(filePath: string): Promise<void> {
   const detected = results?.total_detected_avs ?? 0;
   const total = results?.total_avs ?? 0;
   const hits = detections(report);
-  const link = report.data_id ? reportUrl(report.data_id) : '(no data_id)';
+  const link = reportUrl(report.file_info?.sha256 || sha256);
 
   console.log(`MetaDefender: ${name} — ${verdict} (${detected}/${total})`);
   console.log(`  ${link}`);
