@@ -97,4 +97,4 @@ electron-windows-sign.log
 
 # Electron-Forge
 out/
-.pack-out/
+.pack*/
