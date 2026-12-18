@@ -107,8 +107,83 @@
         <span id="readout-size">6.00 in</span>
         <span class="stat-label">Inches</span>
         <span class="stat-label">MODEL</span>
-        <span class="copyright">Copyright Jay Simons 2026 · jsimons232@yahoo.com</span>
+        <button type="button" id="privacy-open" class="privacy-link">Privacy Policy</button>
+        <span class="copyright">Copyright Jay Simons 2026 · support@designly.biz</span>
       </footer>
+
+      <div id="privacy-modal" class="modal-overlay" hidden>
+        <div
+          class="modal-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="privacy-title"
+          aria-describedby="privacy-intro"
+        >
+          <header class="modal-header">
+            <h2 id="privacy-title">Privacy Policy</h2>
+            <button type="button" id="privacy-close" class="modal-close" aria-label="Close privacy policy">×</button>
+          </header>
+          <div class="modal-body">
+            <p id="privacy-intro">
+              At qrdxf, we respect your privacy and are committed to protecting your personal information. This privacy
+              policy explains our practices regarding information when you download, install, or use the qrdxf desktop
+              application.
+            </p>
+            <h3>1. Information We Collect</h3>
+            <p>
+              QR text and URLs you enter are processed locally on your device to draw the preview and generate DXF files
+              you choose to save. That content is not transmitted to us. Export preferences—printed size, layer name,
+              error correction level, quiet zone, output filename, and whether annotative hatches are enabled—are stored
+              locally on your computer in the application’s user data folder. We do not sell your personal information.
+              The app does not include third-party analytics or advertising trackers. If you follow external links (for
+              example, the optional PayPal donation link), those websites may collect information under their own policies.
+            </p>
+            <h3>2. How We Use Your Information</h3>
+            <p>
+              Saved preferences are used only to restore your settings between sessions. Content you type is used solely
+              on your device to render the model view and produce DXF output at locations you select through the save
+              dialog.
+            </p>
+            <h3>3. How We Share Your Information</h3>
+            <p>
+              We do not sell personal information collected through the app. Because processing happens on your device, we
+              do not routinely receive your QR content or exported files. Published installers may be scanned by independent
+              security services (such as MetaDefender) as described on our release pages; that applies to the installer
+              file, not to data you enter while using the app. We may disclose information if required to comply with law
+              or valid legal process.
+            </p>
+            <h3>4. Data Deletion Policy</h3>
+            <p>
+              You can remove locally stored settings by uninstalling the app and deleting its user data, or by clearing the
+              application data folder for qrdxf on your system. For questions or requests related to this policy, contact
+              <a href="mailto:support@designly.biz">support@designly.biz</a>.
+            </p>
+            <h3>5. Your Choices</h3>
+            <p>
+              You decide what text or URLs to encode and where to save DXF files. Donation and other external links open in
+              your default browser only when you choose to click them. You can adjust your browser or system settings to
+              limit how those sites use cookies or similar technologies.
+            </p>
+            <h3>6. Data Security</h3>
+            <p>
+              We implement reasonable measures appropriate to a local desktop application. No method of storage or
+              transmission is completely secure; you are responsible for securing files you export and your device.
+            </p>
+            <h3>7. Changes to This Privacy Policy</h3>
+            <p>
+              We may update this policy to reflect changes in practices or legal requirements. Material updates will be
+              noted in application releases or project documentation. Continued use of the app after updates constitutes
+              acceptance of the revised policy. If you disagree with our practices, please stop using the application.
+            </p>
+            <p class="modal-contact">
+              Questions about this policy: <a href="mailto:support@designly.biz">support@designly.biz</a>
+            </p>
+          </div>
+          <footer class="modal-footer">
+            <button type="button" id="privacy-ack" class="modal-primary">Close</button>
+          </footer>
+        </div>
+      </div>
 
       <div class="support-footer">
         <p class="support-caption">If you found this app useful then please support its continued maintenance and development!</p>

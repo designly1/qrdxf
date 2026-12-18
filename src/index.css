@@ -440,3 +440,149 @@ a.coffee-btn:hover {
 a.coffee-btn:active {
   transform: scale(0.98);
 }
+
+button.privacy-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--focus);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  flex: none;
+}
+
+button.privacy-link:hover {
+  color: #c5d8f0;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(82vh, 640px);
+  border: 1px solid var(--line);
+  background: var(--frame);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--frame-dark);
+  flex: none;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+button.modal-close {
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+button.modal-close:hover {
+  color: var(--text);
+  border-color: var(--hover);
+  background: var(--hover);
+}
+
+.modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 16px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.modal-body h3 {
+  margin: 14px 0 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.modal-body h3:first-of-type {
+  margin-top: 10px;
+}
+
+.modal-body p {
+  margin: 0 0 8px;
+}
+
+.modal-body a {
+  color: var(--focus);
+}
+
+.modal-body a:hover {
+  color: #c5d8f0;
+}
+
+.modal-contact {
+  margin-top: 12px !important;
+  padding-top: 10px;
+  border-top: 1px solid #2c3542;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--frame-dark);
+  flex: none;
+}
+
+button.modal-primary {
+  margin: 0;
+  padding: 5px 18px;
+  border: 1px solid #6a7688;
+  border-radius: 0;
+  background: #3d4a5c;
+  color: var(--text);
+  cursor: pointer;
+}
+
+button.modal-primary:hover {
+  background: var(--hover);
+}
+
+button.modal-primary:focus-visible,
+button.modal-close:focus-visible,
+button.privacy-link:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 1px;
+}

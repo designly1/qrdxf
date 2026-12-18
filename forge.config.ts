@@ -6,14 +6,19 @@ import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import path from 'node:path';
 import { scanReleaseArtifacts } from './metadefenderScan';
-import { isArtifactSigningConfigured, windowsSign } from './windowsSign';
+import {
+  installVendorSdkSigntool,
+  isArtifactSigningConfigured,
+  squirrelAzureSignParams,
+  windowsSign,
+} from './windowsSign';
 
 const artifactSigning = isArtifactSigningConfigured();
 
 const iconBase = path.join(__dirname, 'assets', 'icon');
 
 const config: ForgeConfig = {
-  outDir: '.pack-out',
+  outDir: process.env.FORGE_OUT_DIR ?? '.pack-out',
   packagerConfig: {
     asar: true,
     icon: iconBase,
@@ -30,8 +35,7 @@ const config: ForgeConfig = {
       setupIcon: path.join(__dirname, 'assets', 'icon.ico'),
       ...(artifactSigning
         ? {
-            // MakerSquirrel types omit windowsSign; electron-winstaller supports it
-            windowsSign,
+            signWithParams: squirrelAzureSignParams(),
           }
         : {}),
     }),
@@ -69,6 +73,11 @@ const config: ForgeConfig = {
     }),
   ],
   hooks: {
+    preMake: async () => {
+      if (artifactSigning) {
+        await installVendorSdkSigntool();
+      }
+    },
     postMake: async (_config, results) => {
       await scanReleaseArtifacts(results.flatMap((result) => result.artifacts));
     },

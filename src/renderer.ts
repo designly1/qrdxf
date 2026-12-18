@@ -413,6 +413,93 @@ function bindGridToggle() {
   });
 }
 
+const PRIVACY_SEEN_KEY = 'qrdxf-privacy-seen';
+
+function bindPrivacyModal() {
+  const overlay = document.getElementById('privacy-modal');
+  const openBtn = document.getElementById('privacy-open');
+  const closeBtn = document.getElementById('privacy-close');
+  const ackBtn = document.getElementById('privacy-ack');
+  const dialog = overlay?.querySelector('.modal-dialog');
+
+  if (!overlay || !openBtn || !closeBtn || !ackBtn || !dialog) return;
+
+  let lastFocused: HTMLElement | null = null;
+
+  const markSeen = () => {
+    try {
+      localStorage.setItem(PRIVACY_SEEN_KEY, '1');
+    } catch {
+      /* ignore quota / private mode */
+    }
+  };
+
+  const close = () => {
+    overlay.hidden = true;
+    if (lastFocused && document.contains(lastFocused)) {
+      lastFocused.focus();
+    }
+    lastFocused = null;
+  };
+
+  const open = () => {
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : openBtn;
+    overlay.hidden = false;
+    closeBtn.focus();
+  };
+
+  openBtn.addEventListener('click', () => open());
+  closeBtn.addEventListener('click', () => {
+    markSeen();
+    close();
+  });
+  ackBtn.addEventListener('click', () => {
+    markSeen();
+    close();
+  });
+
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) {
+      markSeen();
+      close();
+    }
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (overlay.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      markSeen();
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], textarea, input, select, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  try {
+    if (!localStorage.getItem(PRIVACY_SEEN_KEY)) {
+      window.requestAnimationFrame(() => open());
+    }
+  } catch {
+  /* show only via footer link if storage unavailable */
+  }
+}
+
 async function initializeSettings() {
   const savedSettings = await window.qrdxf.loadSettings();
   const printedInput = document.getElementById('printed-size') as HTMLInputElement | null;
@@ -463,6 +550,7 @@ if (formEl) {
 
   bindModelPointer();
   bindGridToggle();
+  bindPrivacyModal();
 
   const inputElements = Array.from(
     document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),

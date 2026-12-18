@@ -8,7 +8,7 @@ Desktop app for exporting **QR codes as DXF** (vector geometry for CAD, CNC, and
 
 | Version | Windows | Scan | Notes |
 |--------|---------|------|--------|
-| [v1.1.0](https://github.com/designly1/qrdxf/releases/tag/v1.1.0) | [qrdxf-1.1.0.Setup.exe](https://github.com/designly1/qrdxf/releases/download/v1.1.0/qrdxf-1.1.0.Setup.exe) | [![MetaDefender scan of qrdxf-1.1.0.Setup.exe](https://api.metadefender.com/v4/hash/bb2e5c788f1521f0b5b0beeb740da43258d73123fb15065514f8d2519d0163e5/badge?size=small&type=svg)](https://metadefender.com/results/hash/bb2e5c788f1521f0b5b0beeb740da43258d73123fb15065514f8d2519d0163e5) | CAD-style editor; annotative hatches; Authenticode-signed |
+| [v1.1.0](https://github.com/designly1/qrdxf/releases/tag/v1.1.0) | [qrdxf-1.1.0.Setup.exe](https://github.com/designly1/qrdxf/releases/download/v1.1.0/qrdxf-1.1.0.Setup.exe) | [![MetaDefender scan of qrdxf-1.1.0.Setup.exe](https://api.metadefender.com/v4/hash/11976c78b54e467c860b23ed860f4baee22ef9346539893ab498811552405f04/badge?size=small&type=svg)](https://metadefender.com/results/hash/11976c78b54e467c860b23ed860f4baee22ef9346539893ab498811552405f04) | CAD-style editor; annotative hatches; Authenticode-signed |
 | [v1.0.0](https://github.com/designly1/qrdxf/releases/tag/v1.0.0) | [qrdxf-1.0.0.Setup.exe](https://github.com/designly1/qrdxf/releases/download/v1.0.0/qrdxf-1.0.0.Setup.exe) | | Squirrel installer; Authenticode-signed |
 
 ### Install (Windows)
